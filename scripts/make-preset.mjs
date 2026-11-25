@@ -41,9 +41,11 @@ import { fileURLToPath } from 'node:url'
 
 import {
   PRESET as TEAM_PRESET,
-  composePersona as composeTeamPersona,
   render as renderTeam,
 } from '../../dsh-zcode-ptc-team/scripts/make-preset.mjs'
+// The persona base and the delegation-body splicer come from dsh-qiushi: it authors the
+// Chinese text, and its anchors are the ones that text actually contains.
+import { PERSONA_FILE, composePersona } from '../../dsh-qiushi/scripts/make-preset.mjs'
 import { standardPlugins, standardSource } from '../../dsh-zcode/scripts/make-preset.mjs'
 
 // The delegation facts this bundle inherits unchanged, re-exported so a consumer of this
@@ -63,6 +65,8 @@ export const METHODOLOGY_FILE = join(ROOT, 'text', 'methodology.md')
  * rewrites, so the authority moved rather than being duplicated.
  */
 export const METHODOLOGY_SOURCE = resolve(ROOT, '..', 'dsh-qiushi', 'text', 'methodology.md')
+/** The Team delegation prose, authored in dsh-qiushi next to the persona it replaces a section of. */
+export const TEAM_DELEGATION_FILE = resolve(ROOT, '..', 'dsh-qiushi', 'text', 'persona-delegation-team.md')
 
 /** Preset identity this bundle contributes. */
 export const PRESET = {
@@ -195,7 +199,7 @@ if (isMain) {
   const bytes = syncMethodology()
   const { repo, file } = standardSource()
   const sourceText = readFileSync(file, 'utf8')
-  const args = { plugins: standardPlugins(sourceText), persona: composeTeamPersona(), sourceText, sourceFile: file, repo }
+  const args = { plugins: standardPlugins(sourceText), persona: composePersona(readFileSync(PERSONA_FILE, 'utf8'), readFileSync(TEAM_DELEGATION_FILE, 'utf8')), sourceText, sourceFile: file, repo }
   const out = render(args)
   writeFileSync(PRESET_PATH, out)
   if (render(args) !== out) process.stdout.write('WARNING: generator is not byte-idempotent\n')

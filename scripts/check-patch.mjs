@@ -33,14 +33,21 @@ import {
   METHODOLOGY_ROW_ID,
   PRESET,
   PRESET_PATH,
+  TEAM_DELEGATION_FILE,
   render,
 } from './make-preset.mjs'
-import { PRESET as TEAM_PRESET, composePersona, DISABLED_ROWS } from '../../dsh-zcode-ptc-team/scripts/make-preset.mjs'
+import { PRESET as TEAM_PRESET, DISABLED_ROWS } from '../../dsh-zcode-ptc-team/scripts/make-preset.mjs'
+import { PERSONA_FILE, composePersona } from '../../dsh-qiushi/scripts/make-preset.mjs'
 import { PRESET as PTC_PRESET } from '../../dsh-zcode-ptc/scripts/make-preset.mjs'
 import { SECTION_NAME, SECTION_ORDER } from '../src/methodology.js'
 import { standardPlugins, standardSource } from '../../dsh-zcode/scripts/make-preset.mjs'
 
 const patch = readFileSync(PRESET_PATH, 'utf8')
+/** This bundle's persona: dsh-qiushi's Chinese base with the Team delegation body spliced in. */
+const composedPersona = () => composePersona(
+  readFileSync(PERSONA_FILE, 'utf8'),
+  readFileSync(TEAM_DELEGATION_FILE, 'utf8'),
+)
 const methodology = readFileSync(METHODOLOGY_FILE, 'utf8')
 const checks = []
 
@@ -128,12 +135,12 @@ for (const id of DISABLED_ROWS) {
   const row = patch.match(new RegExp('^ {14}- id: ' + id + '\\n {16}name: [^\\n]*\\n {16}disabled: true\\n', 'm'))
   check('"' + id + '" is still gated as a member of its row', row !== null)
 }
-check('the persona still carries the Team delegation body', composePersona().includes('hand it to the Agent Team'))
+check('the persona still carries the Team delegation body', composedPersona().includes('Agent Team'))
 
 // 6. Idempotence.
 const { repo, file } = standardSource()
 const sourceText = readFileSync(file, 'utf8')
-const args = { plugins: standardPlugins(sourceText), persona: composePersona(), sourceText, sourceFile: file, repo }
+const args = { plugins: standardPlugins(sourceText), persona: composedPersona(), sourceText, sourceFile: file, repo }
 check('regenerating reproduces the file byte for byte', render(args) === patch)
 
 const failed = checks.filter(ok => !ok).length

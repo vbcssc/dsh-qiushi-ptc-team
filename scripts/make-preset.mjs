@@ -52,8 +52,17 @@ export { DISABLED_ROWS, REMOVED_TOOL_NAMES, TEAM_TOOL_NAMES } from '../../dsh-zc
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const PRESET_PATH = join(ROOT, 'cordis.patch.yml')
-/** The methodology prose this bundle ships, and the file an editor should touch. */
+/** The methodology prose this bundle ships; a copy of the authored file below. */
 export const METHODOLOGY_FILE = join(ROOT, 'text', 'methodology.md')
+/**
+ * The one authored copy. All five qiushi bundles ship the same prose, and this is the file
+ * an editor changes; the copy under METHODOLOGY_FILE is rewritten from it.
+ *
+ * It lives in `dsh-qiushi` because that bundle authors the Chinese text. This bundle used
+ * to hold the authority, but its copy is now a stale English generation that nothing
+ * rewrites, so the authority moved rather than being duplicated.
+ */
+export const METHODOLOGY_SOURCE = resolve(ROOT, '..', 'dsh-qiushi', 'text', 'methodology.md')
 
 /** Preset identity this bundle contributes. */
 export const PRESET = {
@@ -165,13 +174,30 @@ export function render(args) {
   return annotateHeader(renamePreset(appendMethodologyRow(renderTeam(args))))
 }
 
+/**
+ * Copy the authored methodology prose over the shipped copy.
+ *
+ * The generator reads {@link METHODOLOGY_FILE}, so the copy has to be refreshed before
+ * rendering; otherwise an edit to the authored file reaches one bundle and is silently
+ * missed here.
+ * @returns the number of bytes written.
+ * @throws when the authored file is missing or empty.
+ */
+export function syncMethodology() {
+  const prose = readFileSync(METHODOLOGY_SOURCE, 'utf8')
+  if (prose.trim().length === 0) throw new Error('the authored methodology file is empty: ' + METHODOLOGY_SOURCE)
+  writeFileSync(METHODOLOGY_FILE, prose)
+  return Buffer.byteLength(prose)
+}
+
 const isMain = process.argv[1] !== undefined && resolve(process.argv[1]) === resolve(import.meta.filename)
 if (isMain) {
+  const bytes = syncMethodology()
   const { repo, file } = standardSource()
   const sourceText = readFileSync(file, 'utf8')
   const args = { plugins: standardPlugins(sourceText), persona: composeTeamPersona(), sourceText, sourceFile: file, repo }
   const out = render(args)
   writeFileSync(PRESET_PATH, out)
   if (render(args) !== out) process.stdout.write('WARNING: generator is not byte-idempotent\n')
-  process.stdout.write('wrote cordis.patch.yml (' + out.length + ' chars) from ' + file + '\n')
+  process.stdout.write('synced text/methodology.md (' + bytes + ' bytes) and wrote cordis.patch.yml (' + out.length + ' chars) from ' + file + '\n')
 }

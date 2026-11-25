@@ -29,6 +29,7 @@ import { readFileSync } from 'node:fs'
 import {
   METHODOLOGY_FILE,
   METHODOLOGY_MODULE,
+  METHODOLOGY_SOURCE,
   METHODOLOGY_ROW_ID,
   PRESET,
   PRESET_PATH,
@@ -95,23 +96,29 @@ check('the section order is not a value another row already uses',
 
 // 4. The text itself.
 const required = [
-  ['facts before judgment', /Facts before judgment/],
-  ['the three kinds of statement', /Verified/],
-  ['the stated unknown', /Not known/],
-  ['the principal contradiction', /principal contradiction/i],
-  ['its root test', /Root/],
-  ['one main target', /One main target/],
-  ['the practice loop', /practice loop/i],
-  ['the stop condition', /stop condition/i],
-  ['reviewing your own work', /Reviewing your own work/],
-  ['the review table', /must fix/],
-  ['method routing', /Choosing a method/],
-  ['no mechanical invocation', /Never run a method for the appearance of rigour/],
-  ['the user outranks it', /A direct instruction from the user outranks this section/],
+  ['facts before judgment', /事实先于判断/],
+  ['the three kinds of statement', /已验证/],
+  ['the stated unknown', /尚不清楚/],
+  ['the principal contradiction', /主要矛盾/],
+  ['its root test', /根源/],
+  ['one main target', /一个主目标/],
+  ['the practice loop', /实践循环/],
+  ['the stop condition', /停止条件/],
+  ['reviewing your own work', /复查自己的工作/],
+  ['the review table', /必须修/],
+  ['method routing', /选择方法/],
+  ['no mechanical invocation', /绝不要为了显得严谨而跑一个方法/],
+  ['the user outranks it', /用户的一条直接指示高于本节/],
 ]
 for (const [label, pattern] of required) check('the text carries ' + label, pattern.test(methodology))
 check('the text stays inside its size budget (<= 8 KB)', Buffer.byteLength(methodology) <= 8192)
 check('the text is not empty', methodology.trim().length > 2000)
+// The two copies of the prose. Before the translation this bundle held the authority, so
+// there was nothing to compare; now it is a copy like the rest and drift must fail here.
+check('text/methodology.md is byte-identical to the authored copy',
+  methodology === readFileSync(METHODOLOGY_SOURCE, 'utf8'))
+check('the text is Chinese prose',
+  ((methodology.match(/[一-鿿]/g) ?? []).length) > 500)
 
 // 5. The inherited composition.
 check('the Team tool row is still mounted',

@@ -188,13 +188,21 @@ export function annotateHeader(text) {
  * @returns the patch with the python row added.
  * @throws when the `tool-bash` row is missing, appears twice, or the fold-back differs.
  */
+const PYTHON_GUARD_LINES = [
+    '          - id: qiushi-python-guard',
+    "            name: 'dsh-qiushi/python-guard'",
+  ]
+
 export function appendPythonRow(text) {
+  // Idempotent: a bundle whose parent already added this row must not add it twice.
+  if (text.includes(PYTHON_ROW_MARK)) return text
   const at = text.indexOf(BASH_ROW_ANCHOR)
   if (at === -1) throw new Error('tool-bash row anchor not found in the inherited render')
   if (text.indexOf(BASH_ROW_ANCHOR, at + 1) !== -1) throw new Error('tool-bash row anchor appears more than once')
   const appended = [
     '          - id: tool-python',
     "            name: 'dsh-tool-python'",
+    ...PYTHON_GUARD_LINES,
   ].join('\n')
   const cut = at + BASH_ROW_ANCHOR.length
   const patched = text.slice(0, cut) + '\n' + appended + text.slice(cut)
@@ -206,6 +214,8 @@ export function appendPythonRow(text) {
 }
 
 /** The `tool-bash` row the python row is inserted after. */
+const PYTHON_ROW_MARK = '          - id: tool-python'
+
 const BASH_ROW_ANCHOR = [
   '          - id: tool-bash',
   "            name: '@deepseek-ai/dsh-tool-bash'",

@@ -46,6 +46,7 @@ import {
 // The persona base and the delegation-body splicer come from dsh-qiushi: it authors the
 // Chinese text, and its anchors are the ones that text actually contains.
 import { PERSONA_FILE, composePersona } from '../../dsh-qiushi/scripts/make-preset.mjs'
+import { gateZcodeRows } from '../../dsh-qiushi-team-lead/scripts/make-preset.mjs'
 import { standardPlugins, standardSource } from '../../dsh-zcode/scripts/make-preset.mjs'
 
 // The delegation facts this bundle inherits unchanged, re-exported so a consumer of this
@@ -222,7 +223,7 @@ const BASH_ROW_ANCHOR = [
 ].join('\n')
 
 export function render(args) {
-  return annotateHeader(renamePreset(appendMethodologyRow(appendPythonRow(renderTeam(args)))))
+  return annotateHeader(renamePreset(appendMethodologyRow(appendPythonRow(gateZcodeRows(renderTeam(args))))))
 }
 
 /**
